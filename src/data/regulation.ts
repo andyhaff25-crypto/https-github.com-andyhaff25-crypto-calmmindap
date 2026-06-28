@@ -9,15 +9,15 @@ import {
   Sparkles,
   Waves,
   Wind,
+  type LucideIcon,
 } from "lucide-react";
-import type { ComponentType } from "react";
 
 export type RegulationMode = {
   id: string;
   title: string;
   childLabel: string;
   description: string;
-  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: LucideIcon;
   steps: string[];
   tool: "breathing" | "grounding" | "rhythm" | "quiet";
 };

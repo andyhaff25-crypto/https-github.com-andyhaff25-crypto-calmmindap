@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -20,6 +20,7 @@ import {
   TimerReset,
   Volume2,
   Wind,
+  type LucideIcon,
 } from "lucide-react";
 import {
   FlameIcon,
@@ -306,7 +307,7 @@ function ToolPanel({
   tool,
 }: {
   title: string;
-  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: LucideIcon;
   tool: ReactNode;
 }) {
   return (
