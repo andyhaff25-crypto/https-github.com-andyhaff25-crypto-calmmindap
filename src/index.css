@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 235 28% 14%;
+    --foreground: 108 31% 92%;
+    --card: 234 24% 18%;
+    --card-foreground: 108 31% 92%;
+    --primary: 120 25% 65%;
+    --primary-foreground: 235 28% 12%;
+    --secondary: 204 42% 76%;
+    --secondary-foreground: 235 28% 12%;
+    --muted: 232 18% 25%;
+    --muted-foreground: 112 18% 75%;
+    --accent: 33 68% 75%;
+    --accent-foreground: 235 28% 12%;
+    --border: 120 18% 32%;
+    --input: 120 18% 32%;
+    --ring: 120 25% 65%;
+    --radius: 0.5rem;
+    --shadow-soft: 0 18px 55px hsl(235 35% 6% / 0.28);
+    --shadow-glow: 0 0 0 1px hsl(120 25% 65% / 0.18), 0 14px 38px hsl(120 25% 65% / 0.12);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply min-h-screen bg-background text-foreground antialiased;
+    font-family:
+      Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .calm-panel {
+    @apply rounded-lg border border-border/70 bg-card/80 shadow-soft backdrop-blur;
+  }
+
+  .soft-button {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .soft-button-primary {
+    @apply soft-button bg-primary text-primary-foreground shadow-glow hover:bg-primary/90;
+  }
+
+  .soft-button-secondary {
+    @apply soft-button border border-border bg-muted text-foreground hover:bg-muted/80;
+  }
+
+  .soft-button-quiet {
+    @apply soft-button text-muted-foreground hover:bg-muted/60 hover:text-foreground;
+  }
+}
