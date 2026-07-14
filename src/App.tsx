@@ -8,6 +8,10 @@ import {
   ChevronRight,
   CirclePause,
   CirclePlay,
+  Cloud,
+  CloudRain,
+  Gamepad2,
+  Hand,
   Headphones,
   HeartPulse,
   Home,
@@ -16,19 +20,21 @@ import {
   Moon,
   Settings,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   TimerReset,
   Volume2,
   Wind,
   type LucideIcon,
 } from "lucide-react";
 import {
-  FlameIcon,
+  calmGames,
   feelings,
   focusSteps,
   guidedBodyScan,
   modes,
+  routines,
   stories,
+  storyScenes,
   toolCards,
   type RegulationMode,
 } from "./data/regulation";
@@ -42,11 +48,52 @@ const navItems = [
   { path: "/settings", label: "Grown-up", icon: Settings },
 ];
 
+type BreathingPhaseId = "inhale" | "hold" | "exhale" | "rest";
+
+const breathingPhases: Array<{
+  id: BreathingPhaseId;
+  label: string;
+  helper: string;
+  duration: number;
+  scale: number;
+}> = [
+  {
+    id: "inhale",
+    label: "Smell the flower",
+    helper: "Breathe in slowly.",
+    duration: 4200,
+    scale: 1.12,
+  },
+  {
+    id: "hold",
+    label: "Hold gently",
+    helper: "Stay soft.",
+    duration: 1400,
+    scale: 1.12,
+  },
+  {
+    id: "exhale",
+    label: "Cool the soup",
+    helper: "Blow out slowly.",
+    duration: 5200,
+    scale: 0.78,
+  },
+  {
+    id: "rest",
+    label: "Rest",
+    helper: "Let your body settle.",
+    duration: 1800,
+    scale: 0.9,
+  },
+];
+
 function App() {
+  const [calmOpen, setCalmOpen] = useState(false);
+
   return (
     <div className="min-h-screen overflow-hidden bg-background">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.18),transparent_34%),radial-gradient(circle_at_bottom_right,hsl(var(--secondary)/0.14),transparent_30%)]" />
-      <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 pb-24 pt-4 sm:px-6 lg:px-8">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.22),transparent_30%),radial-gradient(circle_at_bottom_right,hsl(var(--accent)/0.14),transparent_28%)]" />
+      <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 pb-24 pt-3 sm:px-6 lg:px-8">
         <TopBar />
         <main className="flex-1">
           <AnimatePresence mode="wait">
@@ -55,6 +102,7 @@ function App() {
               <Route path="/help" element={<HelpScreen />} />
               <Route path="/help/:modeId" element={<HelpScreen />} />
               <Route path="/tools" element={<ToolsScreen />} />
+              <Route path="/games" element={<GamesScreen />} />
               <Route path="/stories" element={<StoriesScreen />} />
               <Route path="/focus" element={<FocusScreen />} />
               <Route path="/settings" element={<GrownUpScreen />} />
@@ -62,6 +110,8 @@ function App() {
             </Routes>
           </AnimatePresence>
         </main>
+        <CalmButton onOpen={() => setCalmOpen(true)} />
+        <CalmOverlay open={calmOpen} onClose={() => setCalmOpen(false)} />
         <BottomNav />
       </div>
     </div>
@@ -76,23 +126,23 @@ function TopBar() {
   return (
     <header className="mb-4 flex h-14 items-center justify-between">
       <button
+        aria-label="Go back"
         className={showBack ? "soft-button-secondary h-11 min-h-11 px-3" : "invisible h-11 min-h-11 px-3"}
         onClick={() => navigate(-1)}
-        aria-label="Go back"
         type="button"
       >
         <ArrowLeft className="h-5 w-5" strokeWidth={1.75} />
       </button>
-      <Link to="/" className="flex items-center gap-2 rounded-md px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="grid h-9 w-9 place-items-center rounded-md bg-primary/20 text-primary">
+      <Link className="flex items-center gap-2 rounded-lg px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to="/">
+        <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary/20 text-primary">
           <Leaf className="h-5 w-5" strokeWidth={1.75} />
         </span>
         <span>
-          <span className="block text-sm font-semibold leading-4">Calm Mind</span>
-          <span className="block text-xs text-muted-foreground">kid calm tools</span>
+          <span className="block text-base font-bold leading-4">Calm Mind</span>
+          <span className="block text-xs text-muted-foreground">soft kid tools</span>
         </span>
       </Link>
-      <Link className="soft-button-quiet h-11 min-h-11 px-3" to="/settings" aria-label="Grown-up settings">
+      <Link aria-label="Grown-up settings" className="soft-button-quiet h-11 min-h-11 px-3" to="/settings">
         <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
       </Link>
     </header>
@@ -110,7 +160,7 @@ function BottomNav() {
           const active = location.pathname === item.path;
           return (
             <Link
-              className={`flex min-h-14 flex-col items-center justify-center rounded-md text-[0.72rem] font-medium transition ${
+              className={`flex min-h-14 flex-col items-center justify-center rounded-lg text-[0.72rem] font-bold transition ${
                 active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
               key={item.path}
@@ -140,62 +190,250 @@ function Page({ children }: { children: ReactNode }) {
   );
 }
 
+function CalmButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      aria-label="Open calm now help"
+      className="fixed bottom-20 right-4 z-30 flex min-h-16 items-center gap-3 rounded-full bg-primary px-5 py-3 text-lg font-black text-primary-foreground shadow-glow transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:bottom-6"
+      onClick={onOpen}
+      type="button"
+    >
+      <Hand className="h-6 w-6" strokeWidth={1.75} />
+      Calm
+    </button>
+  );
+}
+
+function CalmOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <motion.div
+      animate={{ opacity: 1 }}
+      className="fixed inset-0 z-40 overflow-y-auto bg-background/95 px-4 py-5 backdrop-blur"
+      exit={{ opacity: 0 }}
+      initial={{ opacity: 0 }}
+    >
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <MascotSpeech title="I am here." body="We can make everything smaller for a minute." />
+          <button className="soft-button-secondary shrink-0" onClick={onClose} type="button">
+            Close
+          </button>
+        </div>
+        <section className="calm-panel p-5">
+          <div className="mb-5">
+            <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">calm now</p>
+            <h2 className="text-4xl font-black leading-tight">Slow and soft</h2>
+          </div>
+          <BreathingTool />
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {["Find one colour.", "Touch something steady.", "Listen for one quiet sound."].map((step) => (
+              <div className="kid-tile" key={step}>
+                <p className="text-lg font-black">{step}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </motion.div>
+  );
+}
+
+function MascotSpeech({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="scale-75">
+        <CloudGuide />
+      </div>
+      <div className="kid-card min-w-0 flex-1">
+        <p className="text-xl font-black">{title}</p>
+        <p className="text-sm font-semibold leading-6 text-muted-foreground">{body}</p>
+      </div>
+    </div>
+  );
+}
+
 function HomeScreen() {
+  const firstModes = modes.filter((mode) => mode.id !== "bedtime").slice(0, 6);
+
   return (
     <Page>
-      <section className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-stretch">
-        <div className="calm-panel overflow-hidden p-5 sm:p-7">
-          <div className="mb-6 flex items-start gap-4">
-            <BreathingOrb compact />
-            <div>
-              <p className="mb-2 text-sm font-semibold text-primary">help right now</p>
-              <h1 className="max-w-2xl text-3xl font-bold leading-tight sm:text-5xl">Find calm when everything feels too much.</h1>
+      <section className="calm-panel overflow-hidden p-5 sm:p-7">
+        <div className="grid gap-5 lg:grid-cols-[1fr_0.85fr] lg:items-center">
+          <div>
+            <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">calm dashboard</p>
+            <h1 className="mb-4 text-4xl font-black leading-tight sm:text-5xl">What do you need now?</h1>
+            <p className="mb-6 max-w-xl text-lg font-semibold leading-7 text-muted-foreground">
+              Pick one soft choice. You do not have to explain everything.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Link className="soft-button-primary min-h-20 justify-between text-xl" to="/help">
+                <span className="flex items-center gap-3">
+                  <Hand className="h-6 w-6" strokeWidth={1.75} />
+                  Help me calm
+                </span>
+                <ChevronRight className="h-6 w-6" strokeWidth={1.75} />
+              </Link>
+              <Link className="soft-button-secondary min-h-20 justify-between text-xl" to="/tools">
+                <span className="flex items-center gap-3">
+                  <Wind className="h-6 w-6" strokeWidth={1.75} />
+                  Breathe
+                </span>
+                <ChevronRight className="h-6 w-6" strokeWidth={1.75} />
+              </Link>
             </div>
           </div>
-          <p className="mb-6 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-            Pick what feels closest. Calm Mind will keep the next step small, gentle, and clear.
-          </p>
-          <Link className="soft-button-primary w-full text-base sm:w-auto" to="/help">
-            <FlameIcon className="h-5 w-5" strokeWidth={1.75} />
-            I feel overwhelmed
-            <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
+          <div className="mx-auto -mb-5 -mt-4 max-w-xs sm:-mb-8 lg:my-0">
+            <CloudGuide />
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-5 grid gap-3 sm:grid-cols-3">
+        <HomeAction icon={HeartPulse} label="Big feeling" sublabel="Start with pictures" to="/help/big-feelings" tone="primary" />
+        <HomeAction icon={Gamepad2} label="Gentle play" sublabel="Slow sensory game" to="/games" tone="accent" />
+        <HomeAction icon={BookOpen} label="Soft story" sublabel="Quiet choices" to="/stories" tone="secondary" />
+      </section>
+
+      <section className="mt-7">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-wide text-primary">pick a picture</p>
+            <h2 className="text-2xl font-black">What feels tricky?</h2>
+          </div>
+          <Link className="soft-button-quiet px-3 py-2 text-sm" to="/help">
+            More
+            <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
           </Link>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          {modes.slice(0, 3).map((mode) => (
-            <ModeLink key={mode.id} mode={mode} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {firstModes.map((mode) => (
+            <BigModeCard key={mode.id} mode={mode} />
           ))}
         </div>
       </section>
 
-      <section className="mt-6 grid gap-3 md:grid-cols-4">
-        {toolCards.map((tool) => {
-          const Icon = tool.icon;
-          return (
-            <Link className="calm-panel block p-4 transition hover:border-primary/60 hover:bg-card" key={tool.title} to="/tools">
-              <span className="mb-4 grid h-11 w-11 place-items-center rounded-md bg-secondary/20 text-secondary">
-                <Icon className="h-5 w-5" strokeWidth={1.75} />
-              </span>
-              <h2 className="mb-1 text-base font-semibold">{tool.title}</h2>
-              <p className="text-sm leading-6 text-muted-foreground">{tool.summary}</p>
+      <section className="mt-7 grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="kid-card flex items-center gap-3">
+          <div className="scale-75">
+            <CloudGuide />
+          </div>
+          <div className="min-w-0">
+            <h2 className="mb-1 text-2xl font-black">You are safe.</h2>
+            <p className="text-sm font-semibold leading-6 text-muted-foreground">One small calm thing is enough.</p>
+          </div>
+        </div>
+        <div className="kid-card">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-2xl font-black">Soft tools</h2>
+            <Link className="soft-button-quiet px-3 py-2 text-sm" to="/tools">
+              Open
+              <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
             </Link>
-          );
-        })}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {toolCards.slice(0, 4).map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <Link className="rounded-lg border border-border/70 bg-muted/60 p-3 transition hover:border-primary/70" key={tool.title} to="/tools">
+                  <Icon className="mb-2 h-6 w-6 text-primary" strokeWidth={1.75} />
+                  <span className="block text-base font-black">{tool.title}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       </section>
     </Page>
   );
 }
 
-function ModeLink({ mode }: { mode: RegulationMode }) {
-  const Icon = mode.icon;
+function HomeAction({
+  icon: Icon,
+  label,
+  sublabel,
+  to,
+  tone,
+}: {
+  icon: LucideIcon;
+  label: string;
+  sublabel: string;
+  to: string;
+  tone: "primary" | "secondary" | "accent";
+}) {
+  const toneClass = {
+    primary: "bg-primary/20 text-primary",
+    secondary: "bg-secondary/20 text-secondary",
+    accent: "bg-accent/20 text-accent",
+  }[tone];
+
   return (
-    <Link className="calm-panel flex items-center gap-4 p-4 transition hover:border-primary/60 hover:bg-card" to={`/help/${mode.id}`}>
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-primary/20 text-primary">
-        <Icon className="h-6 w-6" strokeWidth={1.75} />
+    <Link className="kid-card flex min-h-28 items-center gap-4" to={to}>
+      <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-lg ${toneClass}`}>
+        <Icon className="h-7 w-7" strokeWidth={1.75} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold">{mode.childLabel}</span>
-        <span className="block text-sm leading-6 text-muted-foreground">{mode.description}</span>
+        <span className="block text-xl font-black leading-tight">{label}</span>
+        <span className="mt-1 block text-sm font-semibold leading-5 text-muted-foreground">{sublabel}</span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+    </Link>
+  );
+}
+
+function CloudGuide() {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+      aria-label="Calm cloud guide"
+      className="relative h-40 w-56"
+      transition={{ duration: 5.8, ease: "easeInOut", repeat: Infinity }}
+    >
+      <div className="absolute bottom-4 left-6 h-24 w-44 rounded-full border border-secondary/50 bg-secondary/25 shadow-glow" />
+      <div className="absolute bottom-14 left-12 h-20 w-20 rounded-full border border-secondary/50 bg-secondary/25" />
+      <div className="absolute bottom-12 right-12 h-24 w-24 rounded-full border border-secondary/50 bg-secondary/25" />
+      <div className="absolute bottom-16 left-24 h-20 w-20 rounded-full border border-secondary/50 bg-secondary/25" />
+      <div className="absolute bottom-14 left-20 flex w-24 items-center justify-center gap-6 text-secondary-foreground">
+        <span className="h-3 w-3 rounded-full bg-foreground/80" />
+        <span className="h-3 w-3 rounded-full bg-foreground/80" />
+      </div>
+      <div className="absolute bottom-9 left-[5.7rem] h-4 w-10 rounded-b-full border-b-2 border-foreground/70" />
+    </motion.div>
+  );
+}
+
+function BigModeCard({ mode }: { mode: RegulationMode }) {
+  const Icon = mode.icon;
+
+  return (
+    <Link className="kid-card flex min-h-32 flex-col justify-between p-3 sm:min-h-36 sm:p-4" to={`/help/${mode.id}`}>
+      <span className={`mb-3 grid h-14 w-14 place-items-center rounded-lg ${mode.colorClass}`}>
+        <Icon className="h-7 w-7" strokeWidth={1.75} />
+      </span>
+      <span>
+        <span className="block text-xl font-black leading-tight sm:text-2xl">{mode.childLabel}</span>
+        <span className="mt-1 hidden text-sm font-semibold text-muted-foreground sm:block">{mode.description}</span>
+      </span>
+    </Link>
+  );
+}
+
+function SmallModeCard({ mode }: { mode: RegulationMode }) {
+  const Icon = mode.icon;
+
+  return (
+    <Link className="kid-card flex min-h-24 items-center gap-3" to={`/help/${mode.id}`}>
+      <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-lg ${mode.colorClass}`}>
+        <Icon className="h-7 w-7" strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xl font-black">{mode.childLabel}</span>
+        <span className="block text-sm font-semibold text-muted-foreground">{mode.description}</span>
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
     </Link>
@@ -209,13 +447,13 @@ function HelpScreen() {
   return (
     <Page>
       <div className="mb-5">
-        <p className="mb-2 text-sm font-semibold text-primary">small steps</p>
-        <h1 className="text-3xl font-bold sm:text-4xl">What feels hard right now?</h1>
+        <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">pick one picture</p>
+        <h1 className="text-4xl font-black leading-tight sm:text-5xl">What feels wrong?</h1>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[0.88fr_1.12fr]">
-        <div className="grid gap-3">
+      <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
           {modes.map((mode) => (
-            <ModeLink key={mode.id} mode={mode} />
+            <SmallModeCard key={mode.id} mode={mode} />
           ))}
         </div>
         <ActiveMode mode={activeMode} />
@@ -230,24 +468,22 @@ function ActiveMode({ mode }: { mode: RegulationMode }) {
   return (
     <section className="calm-panel p-5 sm:p-6">
       <div className="mb-5 flex items-center gap-4">
-        <span className="grid h-14 w-14 place-items-center rounded-md bg-primary/20 text-primary">
-          <Icon className="h-7 w-7" strokeWidth={1.75} />
+        <span className={`grid h-20 w-20 shrink-0 place-items-center rounded-lg ${mode.colorClass}`}>
+          <Icon className="h-10 w-10" strokeWidth={1.75} />
         </span>
         <div>
-          <p className="text-sm font-semibold text-primary">try this now</p>
-          <h2 className="text-2xl font-bold">{mode.title}</h2>
+          <p className="text-sm font-bold uppercase tracking-wide text-primary">try this with me</p>
+          <h2 className="text-3xl font-black">{mode.title}</h2>
+          <p className="mt-1 text-base font-semibold text-muted-foreground">{mode.prompt}</p>
         </div>
       </div>
-      <ol className="mb-6 grid gap-3">
-        {mode.steps.map((step, index) => (
-          <li className="flex gap-3 rounded-md border border-border/60 bg-muted/40 p-3" key={step}>
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
-              {index + 1}
-            </span>
-            <span className="text-base leading-7">{step}</span>
-          </li>
+      <div className="mb-6 grid grid-cols-2 gap-3">
+        {mode.steps.map((step) => (
+          <div className="kid-tile min-h-20" key={step}>
+            <p className="text-lg font-black leading-snug">{step}</p>
+          </div>
         ))}
-      </ol>
+      </div>
       {mode.tool === "breathing" && <BreathingTool />}
       {mode.tool === "grounding" && <GroundingTool />}
       {mode.tool === "rhythm" && <RhythmTool />}
@@ -260,63 +496,59 @@ function ToolsScreen() {
   const [tab, setTab] = useState("breath");
   const tabs = [
     { id: "breath", label: "Breathe", icon: Wind },
-    { id: "beat", label: "Beat", icon: HeartPulse },
+    { id: "beat", label: "Tap", icon: HeartPulse },
     { id: "sound", label: "Sounds", icon: Headphones },
-    { id: "scan", label: "Body", icon: Sparkles },
+    { id: "scan", label: "Body", icon: Hand },
   ];
 
   return (
     <Page>
-      <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <p className="mb-2 text-sm font-semibold text-primary">toolkit</p>
-          <h1 className="text-3xl font-bold sm:text-4xl">Gentle tools that do one thing well.</h1>
-        </div>
+      <div className="mb-5">
+        <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">calm tools</p>
+        <h1 className="text-4xl font-black leading-tight sm:text-5xl">Pick one soft tool</h1>
       </div>
-      <div className="calm-panel p-2">
-        <div className="grid grid-cols-4 gap-2">
-          {tabs.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                className={`soft-button min-h-14 px-2 ${tab === item.id ? "bg-primary text-primary-foreground" : "bg-muted/55 text-muted-foreground hover:text-foreground"}`}
-                key={item.id}
-                onClick={() => setTab(item.id)}
-                type="button"
-              >
-                <Icon className="h-5 w-5" strokeWidth={1.75} />
-                <span className="hidden sm:inline">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="mb-4 grid grid-cols-4 gap-2">
+        {tabs.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              className={`soft-button min-h-20 flex-col px-2 text-sm ${tab === item.id ? "bg-primary text-primary-foreground" : "bg-muted/55 text-muted-foreground hover:text-foreground"}`}
+              key={item.id}
+              onClick={() => setTab(item.id)}
+              type="button"
+            >
+              <Icon className="h-6 w-6" strokeWidth={1.75} />
+              {item.label}
+            </button>
+          );
+        })}
       </div>
-      <div className="mt-4">
-        {tab === "breath" && <ToolPanel title="Bubble Breath" icon={Wind} tool={<BreathingTool large />} />}
-        {tab === "beat" && <ToolPanel title="Steady Beat" icon={HeartPulse} tool={<RhythmTool />} />}
-        {tab === "sound" && <ToolPanel title="Soft Sounds" icon={Headphones} tool={<SoundBoard />} />}
-        {tab === "scan" && <ToolPanel title="Body Check" icon={Sparkles} tool={<BodyScan />} />}
-      </div>
+      <Link className="kid-card mb-4 flex items-center gap-4" to="/games">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-accent/20 text-accent">
+          <Gamepad2 className="h-6 w-6" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xl font-black">Open gentle games</span>
+          <span className="block text-sm font-semibold text-muted-foreground">Slow sensory play with no rush.</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+      </Link>
+      {tab === "breath" && <ToolPanel title="Breathe with me" icon={Wind} tool={<BreathingTool large />} />}
+      {tab === "beat" && <ToolPanel title="Tap tap slow" icon={HeartPulse} tool={<RhythmTool />} />}
+      {tab === "sound" && <ToolPanel title="Soft sounds" icon={Headphones} tool={<SoundBoard />} />}
+      {tab === "scan" && <ToolPanel title="Relax with me" icon={Hand} tool={<BodyScan />} />}
     </Page>
   );
 }
 
-function ToolPanel({
-  title,
-  icon: Icon,
-  tool,
-}: {
-  title: string;
-  icon: LucideIcon;
-  tool: ReactNode;
-}) {
+function ToolPanel({ title, icon: Icon, tool }: { title: string; icon: LucideIcon; tool: ReactNode }) {
   return (
     <section className="calm-panel p-5 sm:p-6">
       <div className="mb-5 flex items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-md bg-secondary/20 text-secondary">
-          <Icon className="h-5 w-5" strokeWidth={1.75} />
+        <span className="grid h-14 w-14 place-items-center rounded-lg bg-secondary/20 text-secondary">
+          <Icon className="h-7 w-7" strokeWidth={1.75} />
         </span>
-        <h2 className="text-2xl font-bold">{title}</h2>
+        <h2 className="text-3xl font-black">{title}</h2>
       </div>
       {tool}
     </section>
@@ -325,24 +557,53 @@ function ToolPanel({
 
 function BreathingTool({ large = false }: { large?: boolean }) {
   const [running, setRunning] = useState(false);
-  const [phase, setPhase] = useState<"breathe in" | "breathe out">("breathe in");
+  const [phaseIndex, setPhaseIndex] = useState(0);
+  const phase = breathingPhases[phaseIndex];
 
   useEffect(() => {
     if (!running) {
       return;
     }
-    const timer = setInterval(() => {
-      setPhase((current) => (current === "breathe in" ? "breathe out" : "breathe in"));
-    }, 4200);
-    return () => clearInterval(timer);
-  }, [running]);
+    const timer = setTimeout(() => {
+      setPhaseIndex((current) => (current + 1) % breathingPhases.length);
+    }, phase.duration);
+    return () => clearTimeout(timer);
+  }, [phase.duration, running]);
 
   return (
     <div className="grid gap-5 md:grid-cols-[0.9fr_1.1fr] md:items-center">
       <BreathingOrb active={running} large={large} phase={phase} />
       <div>
-        <p className="mb-4 text-lg font-semibold">{running ? phase : "Ready when you are"}</p>
-        <p className="mb-5 leading-7 text-muted-foreground">Follow the soft circle. Inhale as it gathers in. Exhale as it opens out.</p>
+        <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">slow and soft</p>
+        <p className="mb-2 text-4xl font-black leading-tight" aria-live="polite">
+          {phase.label}
+        </p>
+        <p className="mb-4 text-lg font-semibold leading-7 text-muted-foreground">
+          {running ? phase.helper : "Press Start when ready. You can pause anytime."}
+        </p>
+        <div className="mb-5">
+          <div className="mb-2 flex gap-2" aria-hidden="true">
+            {breathingPhases.map((item, index) => (
+              <span
+                className={`h-2 flex-1 rounded-full ${index <= phaseIndex ? "bg-primary" : "bg-muted"}`}
+                key={item.id}
+              />
+            ))}
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            {running ? (
+              <motion.div
+                animate={{ width: "100%" }}
+                className="h-full rounded-full bg-secondary"
+                initial={{ width: "0%" }}
+                key={phase.id}
+                transition={{ duration: phase.duration / 1000, ease: "linear" }}
+              />
+            ) : (
+              <div className="h-full w-0 rounded-full bg-secondary" />
+            )}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-3">
           <button className="soft-button-primary" onClick={() => setRunning((value) => !value)} type="button">
             {running ? <CirclePause className="h-5 w-5" strokeWidth={1.75} /> : <CirclePlay className="h-5 w-5" strokeWidth={1.75} />}
@@ -352,7 +613,7 @@ function BreathingTool({ large = false }: { large?: boolean }) {
             className="soft-button-secondary"
             onClick={() => {
               setRunning(false);
-              setPhase("breathe in");
+              setPhaseIndex(0);
             }}
             type="button"
           >
@@ -369,40 +630,50 @@ function BreathingOrb({
   active = false,
   compact = false,
   large = false,
-  phase = "breathe in",
+  phase = breathingPhases[0],
 }: {
   active?: boolean;
   compact?: boolean;
   large?: boolean;
-  phase?: string;
+  phase?: (typeof breathingPhases)[number];
 }) {
   const reduceMotion = useReducedMotion();
-  const scale = active && phase === "breathe out" ? 1.2 : active ? 0.78 : 0.92;
-  const size = compact ? "h-20 w-20" : large ? "h-72 w-72" : "h-52 w-52";
+  const scale = active ? phase.scale : 0.9;
+  const size = compact ? "h-24 w-24" : large ? "h-24 w-24 sm:h-72 sm:w-72" : "h-40 w-40 sm:h-56 sm:w-56";
+  const phaseTone = phase.id === "exhale" || phase.id === "rest" ? "bg-secondary/20" : "bg-primary/20";
 
   return (
-    <div className={`grid ${size} shrink-0 place-items-center rounded-full bg-primary/10`}>
+    <div className={`relative grid ${size} mx-auto shrink-0 place-items-center rounded-full bg-primary/10`}>
+      <motion.div
+        animate={reduceMotion || !active ? { opacity: 0.42, scale: 0.94 } : { opacity: [0.35, 0.15, 0.35], scale: [0.9, 1.08, 0.9] }}
+        className="absolute h-full w-full rounded-full border border-secondary/30 bg-secondary/10"
+        transition={{ duration: phase.duration / 1000, ease: "easeInOut", repeat: active && !reduceMotion ? Infinity : 0 }}
+      />
       <motion.div
         animate={reduceMotion ? undefined : { scale }}
-        className="grid h-3/4 w-3/4 place-items-center rounded-full border border-primary/30 bg-primary/20 shadow-glow"
-        transition={{ duration: 4.2, ease: "easeInOut" }}
+        className={`relative grid h-3/4 w-3/4 place-items-center rounded-full border border-primary/30 ${phaseTone} shadow-glow`}
+        transition={{ duration: active ? phase.duration / 1000 : 0.4, ease: "easeInOut" }}
       >
-        <div className="h-1/2 w-1/2 rounded-full bg-secondary/30" />
+        <motion.div
+          animate={reduceMotion || !active ? undefined : { scale: phase.id === "hold" ? 1 : [0.96, 1.04, 0.96] }}
+          transition={{ duration: phase.duration / 1000, ease: "easeInOut" }}
+        >
+          <Cloud className="h-16 w-16 text-secondary sm:h-24 sm:w-24" strokeWidth={1.5} />
+        </motion.div>
       </motion.div>
     </div>
   );
 }
 
 function GroundingTool() {
-  const prompts = ["Find one soft color.", "Touch something steady.", "Listen for one quiet sound.", "Take one slow breath."];
+  const prompts = ["Find one color.", "Touch one thing.", "Hear one sound.", "Slow breath."];
   const [index, setIndex] = useState(0);
 
   return (
-    <div className="rounded-md border border-border/60 bg-muted/40 p-4">
-      <p className="mb-3 text-sm font-semibold text-primary">one thing at a time</p>
-      <p className="mb-4 text-2xl font-bold leading-snug">{prompts[index]}</p>
-      <button className="soft-button-primary" onClick={() => setIndex((index + 1) % prompts.length)} type="button">
-        Next gentle step
+    <div>
+      <p className="mb-4 text-4xl font-black leading-tight">{prompts[index]}</p>
+      <button className="soft-button-primary w-full sm:w-auto" onClick={() => setIndex((index + 1) % prompts.length)} type="button">
+        Next small step
         <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
       </button>
     </div>
@@ -411,7 +682,7 @@ function GroundingTool() {
 
 function RhythmTool() {
   const [running, setRunning] = useState(false);
-  const [tempo, setTempo] = useState(56);
+  const [tempo, setTempo] = useState(54);
   const intervalMs = useMemo(() => Math.round(60000 / tempo), [tempo]);
 
   useEffect(() => {
@@ -430,21 +701,21 @@ function RhythmTool() {
   return (
     <div className="grid gap-5 md:grid-cols-[0.9fr_1.1fr] md:items-center">
       <motion.div
-        animate={running ? { scale: [0.92, 1.08, 0.92] } : { scale: 0.96 }}
-        className="mx-auto grid h-56 w-56 place-items-center rounded-full border border-secondary/40 bg-secondary/20"
+        animate={running ? { scale: [0.94, 1.06, 0.94] } : { scale: 0.98 }}
+        className="mx-auto grid h-60 w-60 place-items-center rounded-full border border-secondary/40 bg-secondary/20"
         transition={{ duration: intervalMs / 1000, repeat: running ? Infinity : 0, ease: "easeInOut" }}
       >
-        <div className="grid h-28 w-28 place-items-center rounded-full bg-primary/20 text-primary">
-          <HeartPulse className="h-11 w-11" strokeWidth={1.75} />
+        <div className="grid h-32 w-32 place-items-center rounded-full bg-primary/20 text-primary">
+          <Hand className="h-14 w-14" strokeWidth={1.75} />
         </div>
       </motion.div>
       <div>
-        <p className="mb-4 text-lg font-semibold">Tap, sway, or just watch the pulse.</p>
+        <p className="mb-4 text-3xl font-black">Tap softly.</p>
         <label className="mb-5 block">
-          <span className="mb-2 block text-sm font-semibold text-muted-foreground">Gentle pace: {tempo} bpm</span>
+          <span className="mb-2 block text-base font-bold text-muted-foreground">Slow beat: {tempo}</span>
           <input
             className="w-full accent-primary"
-            max="72"
+            max="70"
             min="42"
             onChange={(event) => setTempo(Number(event.target.value))}
             type="range"
@@ -454,13 +725,13 @@ function RhythmTool() {
         <div className="flex flex-wrap gap-3">
           <button className="soft-button-primary" onClick={() => setRunning((value) => !value)} type="button">
             {running ? <CirclePause className="h-5 w-5" strokeWidth={1.75} /> : <CirclePlay className="h-5 w-5" strokeWidth={1.75} />}
-            {running ? "Stop beat" : "Start beat"}
+            {running ? "Stop" : "Start"}
           </button>
           <button
             className="soft-button-secondary"
             onClick={() => {
               setRunning(false);
-              setTempo(56);
+              setTempo(54);
             }}
             type="button"
           >
@@ -475,43 +746,44 @@ function RhythmTool() {
 
 function SoundBoard() {
   const [playing, setPlaying] = useState<SoundKind | null>(null);
-  const sounds: Array<{ id: SoundKind; label: string; detail: string }> = [
-    { id: "rain", label: "soft rain", detail: "light texture" },
-    { id: "waves", label: "slow waves", detail: "low and even" },
-    { id: "forest", label: "leaf hush", detail: "wide and gentle" },
-    { id: "hum", label: "warm hum", detail: "steady tone" },
+  const sounds: Array<{ id: SoundKind; label: string; detail: string; icon: LucideIcon }> = [
+    { id: "rain", label: "Rain", detail: "soft drops", icon: CloudRain },
+    { id: "waves", label: "Waves", detail: "slow swish", icon: Volume2 },
+    { id: "forest", label: "Leaves", detail: "quiet hush", icon: Leaf },
+    { id: "hum", label: "Hum", detail: "warm tone", icon: Headphones },
   ];
 
   useEffect(() => () => audioService.stopAll(), []);
 
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {sounds.map((sound) => (
-          <button
-            className={`rounded-md border p-4 text-left transition ${
-              playing === sound.id ? "border-primary bg-primary/20" : "border-border/60 bg-muted/40 hover:border-primary/60"
-            }`}
-            key={sound.id}
-            onClick={() => {
-              if (playing === sound.id) {
-                audioService.stopAll();
-                setPlaying(null);
-                return;
-              }
-              void audioService.startSound(sound.id);
-              setPlaying(sound.id);
-            }}
-            type="button"
-          >
-            <Volume2 className="mb-3 h-5 w-5 text-primary" strokeWidth={1.75} />
-            <span className="block text-lg font-semibold">{sound.label}</span>
-            <span className="text-sm text-muted-foreground">{sound.detail}</span>
-          </button>
-        ))}
+      <div className="grid grid-cols-2 gap-3">
+        {sounds.map((sound) => {
+          const Icon = sound.icon;
+          return (
+            <button
+              className={`kid-tile min-h-32 text-left ${playing === sound.id ? "border-primary bg-primary/20" : ""}`}
+              key={sound.id}
+              onClick={() => {
+                if (playing === sound.id) {
+                  audioService.stopAll();
+                  setPlaying(null);
+                  return;
+                }
+                void audioService.startSound(sound.id);
+                setPlaying(sound.id);
+              }}
+              type="button"
+            >
+              <Icon className="mb-3 h-8 w-8 text-primary" strokeWidth={1.75} />
+              <span className="block text-2xl font-black">{sound.label}</span>
+              <span className="text-sm font-semibold text-muted-foreground">{sound.detail}</span>
+            </button>
+          );
+        })}
       </div>
       <button
-        className="soft-button-secondary mt-4"
+        className="soft-button-secondary mt-4 w-full sm:w-auto"
         onClick={() => {
           audioService.stopAll();
           setPlaying(null);
@@ -519,7 +791,7 @@ function SoundBoard() {
         type="button"
       >
         <CirclePause className="h-5 w-5" strokeWidth={1.75} />
-        Stop all sound
+        Stop sound
       </button>
     </div>
   );
@@ -540,37 +812,43 @@ function BodyScan() {
   }, [active]);
 
   return (
-    <div className="rounded-md border border-border/60 bg-muted/40 p-4">
-      <p className="mb-2 text-sm font-semibold text-primary">body check</p>
-      <p className="mb-5 text-2xl font-bold leading-snug">{guidedBodyScan[step]}</p>
-      <div className="flex flex-wrap gap-3">
-        <button
-          className="soft-button-primary"
-          onClick={() => {
-            setActive((value) => !value);
-            if (!active) {
-              audioService.speak(guidedBodyScan);
-            } else {
+    <div className="grid gap-5 md:grid-cols-[0.8fr_1.2fr] md:items-center">
+      <div className="mx-auto grid h-60 w-40 place-items-center rounded-full border border-secondary/40 bg-secondary/20">
+        <div className="grid h-44 w-24 place-items-center rounded-full border border-primary/40 bg-primary/20">
+          <Hand className="h-14 w-14 text-primary" strokeWidth={1.75} />
+        </div>
+      </div>
+      <div>
+        <p className="mb-4 text-4xl font-black leading-tight">{guidedBodyScan[step]}</p>
+        <div className="flex flex-wrap gap-3">
+          <button
+            className="soft-button-primary"
+            onClick={() => {
+              setActive((value) => !value);
+              if (!active) {
+                audioService.speak(guidedBodyScan);
+              } else {
+                audioService.stopAll();
+              }
+            }}
+            type="button"
+          >
+            {active ? <CirclePause className="h-5 w-5" strokeWidth={1.75} /> : <CirclePlay className="h-5 w-5" strokeWidth={1.75} />}
+            {active ? "Pause" : "Start"}
+          </button>
+          <button
+            className="soft-button-secondary"
+            onClick={() => {
               audioService.stopAll();
-            }
-          }}
-          type="button"
-        >
-          {active ? <CirclePause className="h-5 w-5" strokeWidth={1.75} /> : <CirclePlay className="h-5 w-5" strokeWidth={1.75} />}
-          {active ? "Pause" : "Start"}
-        </button>
-        <button
-          className="soft-button-secondary"
-          onClick={() => {
-            audioService.stopAll();
-            setActive(false);
-            setStep(0);
-          }}
-          type="button"
-        >
-          <TimerReset className="h-5 w-5" strokeWidth={1.75} />
-          Reset
-        </button>
+              setActive(false);
+              setStep(0);
+            }}
+            type="button"
+          >
+            <TimerReset className="h-5 w-5" strokeWidth={1.75} />
+            Reset
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -589,12 +867,12 @@ function QuietTimer() {
   }, [running, seconds]);
 
   return (
-    <div className="rounded-md border border-border/60 bg-muted/40 p-4">
+    <div>
       <div className="mb-4 flex items-center gap-3">
-        <Moon className="h-6 w-6 text-secondary" strokeWidth={1.75} />
-        <p className="text-3xl font-bold">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>
+        <Moon className="h-8 w-8 text-secondary" strokeWidth={1.75} />
+        <p className="text-5xl font-black">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>
       </div>
-      <p className="mb-5 leading-7 text-muted-foreground">A quiet minute with no tasks. Let your body notice that nothing needs to happen fast.</p>
+      <p className="mb-5 text-lg font-semibold leading-7 text-muted-foreground">Quiet time. Nothing fast.</p>
       <div className="flex flex-wrap gap-3">
         <button className="soft-button-primary" onClick={() => setRunning((value) => !value)} type="button">
           {running ? <CirclePause className="h-5 w-5" strokeWidth={1.75} /> : <CirclePlay className="h-5 w-5" strokeWidth={1.75} />}
@@ -616,23 +894,223 @@ function QuietTimer() {
   );
 }
 
-function StoriesScreen() {
+type CalmBubble = {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+};
+
+function GamesScreen() {
   return (
     <Page>
       <div className="mb-5">
-        <p className="mb-2 text-sm font-semibold text-primary">quiet stories</p>
-        <h1 className="text-3xl font-bold sm:text-4xl">Small stories for settling.</h1>
+        <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">gentle games</p>
+        <h1 className="text-4xl font-black leading-tight sm:text-5xl">Play slowly</h1>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {stories.map((story) => (
-          <article className="calm-panel p-5" key={story.title}>
-            <BookOpen className="mb-5 h-7 w-7 text-secondary" strokeWidth={1.75} />
-            <p className="mb-2 text-sm font-semibold text-primary">{story.minutes}</p>
-            <h2 className="mb-2 text-2xl font-bold">{story.title}</h2>
-            <p className="mb-4 text-sm leading-6 text-muted-foreground">{story.theme}</p>
-            <p className="leading-7">{story.body}</p>
-          </article>
+      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+        <section className="calm-panel p-5 sm:p-6">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="grid h-14 w-14 place-items-center rounded-lg bg-accent/20 text-accent">
+              <Gamepad2 className="h-7 w-7" strokeWidth={1.75} />
+            </span>
+            <div>
+              <p className="text-sm font-bold uppercase tracking-wide text-primary">calm jar</p>
+              <h2 className="text-3xl font-black">Tap. Watch. Settle.</h2>
+            </div>
+          </div>
+          <CalmJarActivity />
+        </section>
+
+        <section>
+          <h2 className="mb-3 text-2xl font-black">Other soft play</h2>
+          <div className="grid gap-3">
+            {calmGames.slice(1).map((game) => {
+              const Icon = game.icon;
+              return (
+                <div className="kid-card" key={game.title}>
+                  <span className="mb-4 grid h-12 w-12 place-items-center rounded-lg bg-primary/20 text-primary">
+                    <Icon className="h-6 w-6" strokeWidth={1.75} />
+                  </span>
+                  <h3 className="mb-1 text-2xl font-black">{game.title}</h3>
+                  <p className="text-base font-semibold leading-7 text-muted-foreground">{game.summary}</p>
+                  <p className="mt-3 text-sm font-bold text-primary">{game.need}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </Page>
+  );
+}
+
+function CalmJarActivity() {
+  const reduceMotion = useReducedMotion();
+  const [bubbles, setBubbles] = useState<CalmBubble[]>([
+    { id: 1, x: 22, y: 30, size: 54 },
+    { id: 2, x: 58, y: 22, size: 44 },
+    { id: 3, x: 74, y: 42, size: 36 },
+  ]);
+  const [settled, setSettled] = useState(false);
+
+  const addBubble = () => {
+    setSettled(false);
+    setBubbles((items) => {
+      const next: CalmBubble = {
+        id: Date.now(),
+        x: 16 + Math.round(Math.random() * 66),
+        y: 16 + Math.round(Math.random() * 38),
+        size: 34 + Math.round(Math.random() * 28),
+      };
+      return [...items.slice(-7), next];
+    });
+  };
+
+  return (
+    <div className="grid gap-5 md:grid-cols-[0.95fr_1.05fr] md:items-center">
+      <div
+        aria-label="A calm jar with soft bubbles"
+        className="relative mx-auto h-80 w-full max-w-sm overflow-hidden rounded-lg border border-secondary/40 bg-secondary/15 shadow-glow"
+        role="img"
+      >
+        <div className="absolute inset-x-10 top-5 h-4 rounded-full border border-secondary/30 bg-card/70" />
+        <div className="absolute inset-x-7 bottom-5 top-8 rounded-b-full rounded-t-lg border border-secondary/35 bg-card/35" />
+        {bubbles.map((bubble, index) => (
+          <motion.span
+            animate={{
+              opacity: settled ? 0.58 : 0.9,
+              top: settled ? `${64 + (index % 4) * 5}%` : `${bubble.y}%`,
+            }}
+            className="absolute rounded-full border border-primary/25 bg-primary/25"
+            initial={false}
+            key={bubble.id}
+            style={{
+              height: bubble.size,
+              left: `${bubble.x}%`,
+              width: bubble.size,
+            }}
+            transition={{
+              duration: reduceMotion ? 0 : 2.8 + index * 0.18,
+              ease: "easeInOut",
+            }}
+          />
         ))}
+      </div>
+      <div>
+        <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">busy energy can slow down</p>
+        <p className="mb-3 text-4xl font-black leading-tight" aria-live="polite">
+          {settled ? "Settling softly" : "Add one soft bubble"}
+        </p>
+        <p className="mb-5 text-lg font-semibold leading-7 text-muted-foreground">
+          A child can tap once, watch movement slow, then choose another small action.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <button className="soft-button-primary" onClick={addBubble} type="button">
+            <Cloud className="h-5 w-5" strokeWidth={1.75} />
+            Add bubble
+          </button>
+          <button className="soft-button-secondary" onClick={() => setSettled(true)} type="button">
+            <Leaf className="h-5 w-5" strokeWidth={1.75} />
+            Let it settle
+          </button>
+          <button
+            className="soft-button-secondary"
+            onClick={() => {
+              setSettled(false);
+              setBubbles([]);
+            }}
+            type="button"
+          >
+            <TimerReset className="h-5 w-5" strokeWidth={1.75} />
+            Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StoriesScreen() {
+  const [activeTitle, setActiveTitle] = useState(storyScenes[0]?.title ?? "");
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const activeStory = storyScenes.find((story) => story.title === activeTitle) ?? storyScenes[0];
+  const activeScene = activeStory.scenes[sceneIndex];
+  const storyMeta = stories.find((story) => story.title === activeStory.title);
+
+  const chooseStory = (title: string) => {
+    audioService.stopAll();
+    setActiveTitle(title);
+    setSceneIndex(0);
+  };
+
+  const moveNext = () => {
+    audioService.stopAll();
+    setSceneIndex((current) => (current + 1) % activeStory.scenes.length);
+  };
+
+  return (
+    <Page>
+      <div className="mb-5">
+        <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">quiet stories</p>
+        <h1 className="text-4xl font-black leading-tight sm:text-5xl">Soft story time</h1>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[0.72fr_1.28fr]">
+        <div className="grid gap-3">
+          {stories.map((story) => (
+            <button
+              className={`kid-card min-h-32 text-left ${activeTitle === story.title ? "border-primary bg-primary/15" : ""}`}
+              key={story.title}
+              onClick={() => chooseStory(story.title)}
+              type="button"
+            >
+              <span className="mb-4 grid h-12 w-12 place-items-center rounded-lg bg-secondary/20 text-secondary">
+                <BookOpen className="h-6 w-6" strokeWidth={1.75} />
+              </span>
+              <p className="mb-1 text-sm font-bold text-primary">{story.minutes}</p>
+              <h2 className="text-2xl font-black">{story.title}</h2>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">{story.theme}</p>
+            </button>
+          ))}
+        </div>
+
+        <section className="calm-panel p-5 sm:p-6">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="grid h-14 w-14 place-items-center rounded-lg bg-secondary/20 text-secondary">
+              <BookOpen className="h-7 w-7" strokeWidth={1.75} />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-primary">{storyMeta?.minutes ?? "3 min"}</p>
+              <h2 className="text-3xl font-black">{activeStory.title}</h2>
+            </div>
+          </div>
+          <div className="mb-5 rounded-lg border border-border/70 bg-muted/65 p-5">
+            <p className="text-3xl font-black leading-tight" aria-live="polite">
+              {activeScene.text}
+            </p>
+          </div>
+          <div className="mb-5 grid gap-2 sm:grid-cols-2">
+            {activeScene.choices.map((choice) => (
+              <button className="kid-tile text-left text-xl font-black" key={choice} onClick={moveNext} type="button">
+                {choice}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button
+              className="soft-button-primary"
+              onClick={() => audioService.speak(activeStory.scenes.map((scene) => scene.text))}
+              type="button"
+            >
+              <Volume2 className="h-5 w-5" strokeWidth={1.75} />
+              Read to me
+            </button>
+            <button className="soft-button-secondary" onClick={() => audioService.stopAll()} type="button">
+              <CirclePause className="h-5 w-5" strokeWidth={1.75} />
+              Stop voice
+            </button>
+          </div>
+        </section>
       </div>
     </Page>
   );
@@ -640,74 +1118,173 @@ function StoriesScreen() {
 
 function FocusScreen() {
   const [checked, setChecked] = useState<string[]>([]);
+  const [routineDone, setRoutineDone] = useState<string[]>([]);
 
   return (
     <Page>
       <div className="mb-5">
-        <p className="mb-2 text-sm font-semibold text-primary">focus support</p>
-        <h1 className="text-3xl font-bold sm:text-4xl">Make starting feel smaller.</h1>
+        <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">one tiny step</p>
+        <h1 className="text-4xl font-black leading-tight sm:text-5xl">Start small</h1>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-        <section className="calm-panel p-5">
-          <h2 className="mb-4 text-2xl font-bold">Tiny start list</h2>
+      <div className="grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
+        <section>
+          <h2 className="mb-3 text-2xl font-black">Tiny cards</h2>
           <div className="grid gap-3">
             {focusSteps.map((step) => {
               const done = checked.includes(step);
               return (
                 <button
-                  className={`flex items-center gap-3 rounded-md border p-4 text-left transition ${
-                    done ? "border-primary bg-primary/20" : "border-border/60 bg-muted/40"
-                  }`}
+                  className={`kid-tile flex min-h-20 items-center gap-3 text-left ${done ? "border-primary bg-primary/20" : ""}`}
                   key={step}
                   onClick={() => setChecked((items) => (done ? items.filter((item) => item !== step) : [...items, step]))}
                   type="button"
                 >
-                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${done ? "bg-primary text-primary-foreground" : "bg-card"}`}>
-                    {done && <Check className="h-4 w-4" strokeWidth={2} />}
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${done ? "bg-primary text-primary-foreground" : "bg-card"}`}>
+                    {done && <Check className="h-5 w-5" strokeWidth={2} />}
                   </span>
-                  <span className="font-semibold">{step}</span>
+                  <span className="text-xl font-black">{step}</span>
                 </button>
               );
             })}
           </div>
         </section>
-        <section className="calm-panel p-5">
-          <h2 className="mb-4 text-2xl font-bold">Feelings check-in</h2>
-          <p className="mb-4 leading-7 text-muted-foreground">Choose one word. No explaining needed.</p>
+        <section>
+          <h2 className="mb-3 text-2xl font-black">How does your brain feel?</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {feelings.map((feeling) => (
-              <button className={`min-h-20 rounded-md border border-border/60 p-3 text-lg font-bold ${feeling.color}`} key={feeling.label} type="button">
-                {feeling.label}
-              </button>
-            ))}
+            {feelings.map((feeling) => {
+              const Icon = feeling.icon;
+              return (
+                <button className={`kid-tile min-h-28 ${feeling.color}`} key={feeling.label} type="button">
+                  <Icon className="mb-3 h-7 w-7" strokeWidth={1.75} />
+                  <span className="text-2xl font-black">{feeling.label}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
       </div>
-    </Page>
-  );
-}
 
-function GrownUpScreen() {
-  return (
-    <Page>
-      <div className="mb-5">
-        <p className="mb-2 text-sm font-semibold text-primary">grown-up notes</p>
-        <h1 className="text-3xl font-bold sm:text-4xl">Simple settings for a calmer app.</h1>
-      </div>
-      <section className="calm-panel grid gap-4 p-5 md:grid-cols-3">
-        <InfoTile title="Open access" body="The app opens straight into support tools so children can get help without any setup step." />
-        <InfoTile title="Gentle motion" body="Animations use slow pacing and respect reduced-motion preferences where possible." />
-        <InfoTile title="Local tools" body="Breathing, rhythm, quiet time, focus, and sound tools work without a backend." />
+      <section className="mt-6">
+        <h2 className="mb-3 text-2xl font-black">Picture routines</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {routines.map((routine) => (
+            <div className="kid-card" key={routine.title}>
+              <h3 className="mb-3 text-2xl font-black">{routine.title}</h3>
+              <div className="grid gap-2">
+                {routine.steps.map((step) => {
+                  const key = `${routine.title}-${step}`;
+                  const done = routineDone.includes(key);
+                  return (
+                    <button
+                      className={`flex min-h-14 items-center gap-3 rounded-lg border border-border/70 p-3 text-left transition ${
+                        done ? "bg-primary/20" : "bg-muted/70"
+                      }`}
+                      key={key}
+                      onClick={() => setRoutineDone((items) => (done ? items.filter((item) => item !== key) : [...items, key]))}
+                      type="button"
+                    >
+                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${done ? "bg-primary text-primary-foreground" : "bg-card"}`}>
+                        {done ? <Check className="h-5 w-5" strokeWidth={2} /> : <Leaf className="h-5 w-5 text-primary" strokeWidth={1.75} />}
+                      </span>
+                      <span className="text-base font-black">{step}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
     </Page>
   );
 }
 
+function GrownUpScreen() {
+  const [unlocked, setUnlocked] = useState(false);
+  const [lowStim, setLowStim] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const [largeText, setLargeText] = useState(true);
+  const [sensoryMode, setSensoryMode] = useState<"Quiet" | "Balanced" | "Playful">("Balanced");
+
+  return (
+    <Page>
+      <div className="mb-5">
+        <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">grown-up area</p>
+        <h1 className="text-4xl font-black leading-tight sm:text-5xl">For carers</h1>
+      </div>
+      {!unlocked ? (
+        <section className="calm-panel p-5">
+          <MascotSpeech title="Grown-up check" body="This space has settings and notes for adults." />
+          <button className="soft-button-primary mt-4 w-full sm:w-auto" onClick={() => setUnlocked(true)} type="button">
+            <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
+            I am a grown-up
+          </button>
+        </section>
+      ) : (
+        <div className="grid gap-4">
+          <section className="calm-panel p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary/20 text-primary">
+                <SlidersHorizontal className="h-6 w-6" strokeWidth={1.75} />
+              </span>
+              <div>
+                <p className="text-sm font-bold uppercase tracking-wide text-primary">sensory level</p>
+                <h2 className="text-2xl font-black">Choose the day’s energy</h2>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(["Quiet", "Balanced", "Playful"] as const).map((mode) => (
+                <button
+                  className={`kid-tile text-left ${sensoryMode === mode ? "border-primary bg-primary/20" : ""}`}
+                  key={mode}
+                  onClick={() => setSensoryMode(mode)}
+                  type="button"
+                >
+                  <span className="block text-xl font-black">{mode}</span>
+                  <span className="mt-1 block text-sm font-semibold text-muted-foreground">
+                    {mode === "Quiet" && "Softest motion and simplest screens."}
+                    {mode === "Balanced" && "Gentle motion with clear choices."}
+                    {mode === "Playful" && "More warmth while staying calm."}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="grid gap-4 md:grid-cols-3">
+            <InfoTile title="Open access" body="The app opens straight into support tools with no setup step." />
+            <InfoTile title="Gentle motion" body="Movement is slow, soft, and respectful of reduced-motion settings." />
+            <InfoTile title="Local tools" body="Breathing, rhythm, quiet time, focus, and sounds work without a backend." />
+            <InfoTile title="Privacy first" body="No account screen, no ads, no tracking service, and no child profile is required." />
+            <InfoTile title="Caregiver support" body="Use this alongside adult care, especially during distress or unsafe behaviour." />
+            <InfoTile title="No clinical promise" body="The app supports regulation practice but does not diagnose, treat, or replace professional care." />
+            <ToggleTile checked={lowStim} label="Low stimulation mode" onChange={() => setLowStim((value) => !value)} />
+            <ToggleTile checked={reducedMotion} label="Reduced motion first" onChange={() => setReducedMotion((value) => !value)} />
+            <ToggleTile checked={largeText} label="Large text" onChange={() => setLargeText((value) => !value)} />
+          </section>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+function ToggleTile({ checked, label, onChange }: { checked: boolean; label: string; onChange: () => void }) {
+  return (
+    <button className={`kid-card text-left ${checked ? "border-primary bg-primary/20" : ""}`} onClick={onChange} type="button">
+      <span className={`mb-3 grid h-10 w-10 place-items-center rounded-lg ${checked ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+        {checked && <Check className="h-5 w-5" strokeWidth={2} />}
+      </span>
+      <span className="block text-xl font-black">{label}</span>
+      <span className="mt-1 block text-sm font-semibold text-muted-foreground">{checked ? "On" : "Off"}</span>
+    </button>
+  );
+}
+
 function InfoTile({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-md border border-border/60 bg-muted/40 p-4">
-      <h2 className="mb-2 text-xl font-bold">{title}</h2>
-      <p className="leading-7 text-muted-foreground">{body}</p>
+    <div className="kid-card">
+      <h2 className="mb-2 text-2xl font-black">{title}</h2>
+      <p className="text-base font-semibold leading-7 text-muted-foreground">{body}</p>
     </div>
   );
 }
