@@ -35,16 +35,15 @@ import {
   routines,
   stories,
   storyScenes,
-  toolCards,
   type RegulationMode,
 } from "./data/regulation";
 import { audioService, type SoundKind } from "./services/AudioService";
 
 const navItems = [
   { path: "/", label: "Home", icon: Home },
-  { path: "/tools", label: "Tools", icon: HeartPulse },
-  { path: "/stories", label: "Stories", icon: BookOpen },
-  { path: "/focus", label: "Focus", icon: ListChecks },
+  { path: "/tools", label: "Calm", icon: Wind },
+  { path: "/help/restless-body", label: "Move", icon: HeartPulse },
+  { path: "/focus", label: "Feel", icon: ListChecks },
   { path: "/settings", label: "Grown-up", icon: Settings },
 ];
 
@@ -86,6 +85,16 @@ const breathingPhases: Array<{
     scale: 0.9,
   },
 ];
+
+const characterNames = {
+  rex: "Rex",
+  trixie: "Trixie",
+} as const;
+
+const characterImages = {
+  rex: "/characters/rex.png",
+  trixie: "/characters/trixie.png",
+} as const;
 
 function App() {
   const [calmOpen, setCalmOpen] = useState(false);
@@ -139,7 +148,7 @@ function TopBar() {
         </span>
         <span>
           <span className="block text-base font-bold leading-4">Calm Mind</span>
-          <span className="block text-xs text-muted-foreground">soft kid tools</span>
+          <span className="block text-xs text-muted-foreground">Calm Valley</span>
         </span>
       </Link>
       <Link aria-label="Grown-up settings" className="soft-button-quiet h-11 min-h-11 px-3" to="/settings">
@@ -218,7 +227,7 @@ function CalmOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
     >
       <div className="mx-auto max-w-3xl">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <MascotSpeech title="I am here." body="We can make everything smaller for a minute." />
+          <MascotSpeech guide="trixie" title={`${characterNames.trixie} is here.`} body="You do not have to explain. We can be quiet together." />
           <button className="soft-button-secondary shrink-0" onClick={onClose} type="button">
             Close
           </button>
@@ -242,11 +251,17 @@ function CalmOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
   );
 }
 
-function MascotSpeech({ title, body }: { title: string; body: string }) {
+function MascotSpeech({ title, body, guide = "both" }: { title: string; body: string; guide?: "both" | "rex" | "trixie" }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
-      <div className="scale-75">
-        <CloudGuide />
+      <div className="relative h-28 w-28 shrink-0 overflow-visible">
+        {guide === "both" ? (
+          <div className="absolute -left-20 -top-16 scale-[0.48]">
+            <DinoFriends />
+          </div>
+        ) : (
+          <DinoBuddy kind={guide} />
+        )}
       </div>
       <div className="kid-card min-w-0 flex-1">
         <p className="text-xl font-black">{title}</p>
@@ -257,93 +272,66 @@ function MascotSpeech({ title, body }: { title: string; body: string }) {
 }
 
 function HomeScreen() {
-  const firstModes = modes.filter((mode) => mode.id !== "bedtime").slice(0, 6);
-
   return (
     <Page>
-      <section className="calm-panel overflow-hidden p-5 sm:p-7">
+      <section className="calm-panel overflow-hidden bg-[linear-gradient(135deg,hsl(var(--card))_0%,hsl(var(--secondary)/0.20)_46%,hsl(var(--accent)/0.16)_100%)] p-5 sm:p-7">
         <div className="grid gap-5 lg:grid-cols-[1fr_0.85fr] lg:items-center">
           <div>
-            <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">calm dashboard</p>
-            <h1 className="mb-4 text-4xl font-black leading-tight sm:text-5xl">What do you need now?</h1>
+            <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">Calm Valley</p>
+            <h1 className="mb-4 text-4xl font-black leading-tight sm:text-5xl">How can your dinosaur friends help?</h1>
             <p className="mb-6 max-w-xl text-lg font-semibold leading-7 text-muted-foreground">
-              Pick one soft choice. You do not have to explain everything.
+              Pick one. You can stop anytime.
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Link className="soft-button-primary min-h-20 justify-between text-xl" to="/help">
+            <div className="grid gap-3">
+              <Link className="soft-button-primary min-h-20 justify-between text-xl" to="/tools">
                 <span className="flex items-center gap-3">
                   <Hand className="h-6 w-6" strokeWidth={1.75} />
-                  Help me calm
+                  Help Me Calm
                 </span>
                 <ChevronRight className="h-6 w-6" strokeWidth={1.75} />
               </Link>
-              <Link className="soft-button-secondary min-h-20 justify-between text-xl" to="/tools">
+              <Link className="soft-button-secondary min-h-16 justify-between text-base" to="/settings">
                 <span className="flex items-center gap-3">
-                  <Wind className="h-6 w-6" strokeWidth={1.75} />
-                  Breathe
+                  <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
+                  Ask a grown-up
                 </span>
-                <ChevronRight className="h-6 w-6" strokeWidth={1.75} />
+                <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
               </Link>
             </div>
           </div>
-          <div className="mx-auto -mb-5 -mt-4 max-w-xs sm:-mb-8 lg:my-0">
-            <CloudGuide />
+          <div className="mx-auto -mb-3 -mt-2 max-w-sm lg:my-0">
+            <DinoFriends />
+            <div className="mt-2 grid grid-cols-2 gap-2 text-center text-xs font-black text-muted-foreground">
+              <span className="rounded-lg bg-primary/15 px-3 py-2">{characterNames.rex}: big energy</span>
+              <span className="rounded-lg bg-accent/15 px-3 py-2">{characterNames.trixie}: quiet safety</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mt-5 grid gap-3 sm:grid-cols-3">
-        <HomeAction icon={HeartPulse} label="Big feeling" sublabel="Start with pictures" to="/help/big-feelings" tone="primary" />
-        <HomeAction icon={Gamepad2} label="Gentle play" sublabel="Slow sensory game" to="/games" tone="accent" />
-        <HomeAction icon={BookOpen} label="Soft story" sublabel="Quiet choices" to="/stories" tone="secondary" />
+      <section className="mt-5 grid gap-3 lg:grid-cols-3">
+        <HomeAction icon={Wind} location={characterNames.trixie} label="Help Me Calm" sublabel="Breathe and feel safe" to="/tools" tone="secondary" />
+        <HomeAction icon={HeartPulse} location={characterNames.rex} label="Help Me Move" sublabel="Shake out busy energy" to="/help/restless-body" tone="primary" />
+        <HomeAction icon={ListChecks} location="Feelings" label="How Do I Feel?" sublabel="Point to a feeling" to="/focus" tone="accent" />
       </section>
 
-      <section className="mt-7">
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-wide text-primary">pick a picture</p>
-            <h2 className="text-2xl font-black">What feels tricky?</h2>
-          </div>
-          <Link className="soft-button-quiet px-3 py-2 text-sm" to="/help">
-            More
-            <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {firstModes.map((mode) => (
-            <BigModeCard key={mode.id} mode={mode} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-7 grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
-        <div className="kid-card flex items-center gap-3">
-          <div className="scale-75">
-            <CloudGuide />
+      <section className="mt-5 grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="kid-card flex min-h-32 items-center gap-3">
+          <div className="relative h-24 w-24 shrink-0">
+            <DinoBuddy kind="trixie" />
           </div>
           <div className="min-w-0">
-            <h2 className="mb-1 text-2xl font-black">You are safe.</h2>
-            <p className="text-sm font-semibold leading-6 text-muted-foreground">One small calm thing is enough.</p>
+            <h2 className="mb-1 text-2xl font-black">{characterNames.trixie} says:</h2>
+            <p className="text-base font-semibold leading-6 text-muted-foreground">You do not have to explain everything.</p>
           </div>
         </div>
-        <div className="kid-card">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-2xl font-black">Soft tools</h2>
-            <Link className="soft-button-quiet px-3 py-2 text-sm" to="/tools">
-              Open
-              <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
-            </Link>
+        <div className="kid-card flex min-h-32 items-center gap-3">
+          <div className="relative h-24 w-24 shrink-0">
+            <DinoBuddy kind="rex" />
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {toolCards.slice(0, 4).map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <Link className="rounded-lg border border-border/70 bg-muted/60 p-3 transition hover:border-primary/70" key={tool.title} to="/tools">
-                  <Icon className="mb-2 h-6 w-6 text-primary" strokeWidth={1.75} />
-                  <span className="block text-base font-black">{tool.title}</span>
-                </Link>
-              );
-            })}
+          <div className="min-w-0">
+            <h2 className="mb-1 text-2xl font-black">{characterNames.rex} says:</h2>
+            <p className="text-base font-semibold leading-6 text-muted-foreground">Let’s help your body feel steady.</p>
           </div>
         </div>
       </section>
@@ -353,12 +341,14 @@ function HomeScreen() {
 
 function HomeAction({
   icon: Icon,
+  location,
   label,
   sublabel,
   to,
   tone,
 }: {
   icon: LucideIcon;
+  location: string;
   label: string;
   sublabel: string;
   to: string;
@@ -371,11 +361,12 @@ function HomeAction({
   }[tone];
 
   return (
-    <Link className="kid-card flex min-h-28 items-center gap-4" to={to}>
+    <Link className="kid-card flex min-h-32 items-center gap-4" to={to}>
       <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-lg ${toneClass}`}>
         <Icon className="h-7 w-7" strokeWidth={1.75} />
       </span>
       <span className="min-w-0 flex-1">
+        <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-primary">{location}</span>
         <span className="block text-xl font-black leading-tight">{label}</span>
         <span className="mt-1 block text-sm font-semibold leading-5 text-muted-foreground">{sublabel}</span>
       </span>
@@ -384,42 +375,55 @@ function HomeAction({
   );
 }
 
-function CloudGuide() {
+function DinoFriends() {
   const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
-      animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
-      aria-label="Calm cloud guide"
-      className="relative h-40 w-56"
-      transition={{ duration: 5.8, ease: "easeInOut", repeat: Infinity }}
+      animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
+      aria-label={`${characterNames.rex} and ${characterNames.trixie}, friendly dinosaur guides`}
+      className="relative h-56 w-80 max-w-full overflow-visible"
+      transition={{ duration: 6.4, ease: "easeInOut", repeat: Infinity }}
     >
-      <div className="absolute bottom-4 left-6 h-24 w-44 rounded-full border border-secondary/50 bg-secondary/25 shadow-glow" />
-      <div className="absolute bottom-14 left-12 h-20 w-20 rounded-full border border-secondary/50 bg-secondary/25" />
-      <div className="absolute bottom-12 right-12 h-24 w-24 rounded-full border border-secondary/50 bg-secondary/25" />
-      <div className="absolute bottom-16 left-24 h-20 w-20 rounded-full border border-secondary/50 bg-secondary/25" />
-      <div className="absolute bottom-14 left-20 flex w-24 items-center justify-center gap-6 text-secondary-foreground">
-        <span className="h-3 w-3 rounded-full bg-foreground/80" />
-        <span className="h-3 w-3 rounded-full bg-foreground/80" />
+      <div className="absolute inset-x-2 bottom-2 h-16 rounded-[999px] bg-primary/10" />
+      <div className="absolute bottom-1 left-0 h-40 w-40">
+        <DinoBuddy kind="rex" />
       </div>
-      <div className="absolute bottom-9 left-[5.7rem] h-4 w-10 rounded-b-full border-b-2 border-foreground/70" />
+      <div className="absolute bottom-0 right-0 h-40 w-44">
+        <DinoBuddy kind="trixie" />
+      </div>
+      <div className="absolute left-20 top-3 max-w-44 rounded-lg border border-border/60 bg-card/90 px-3 py-2 text-sm font-black shadow-soft">
+        We can choose together.
+      </div>
     </motion.div>
   );
 }
 
-function BigModeCard({ mode }: { mode: RegulationMode }) {
-  const Icon = mode.icon;
+function DinoBuddy({ kind }: { kind: "rex" | "trixie" }) {
+  const reduceMotion = useReducedMotion();
+  const isRex = kind === "rex";
+  const name = isRex ? characterNames.rex : characterNames.trixie;
+  const image = isRex ? characterImages.rex : characterImages.trixie;
 
   return (
-    <Link className="kid-card flex min-h-32 flex-col justify-between p-3 sm:min-h-36 sm:p-4" to={`/help/${mode.id}`}>
-      <span className={`mb-3 grid h-14 w-14 place-items-center rounded-lg ${mode.colorClass}`}>
-        <Icon className="h-7 w-7" strokeWidth={1.75} />
-      </span>
-      <span>
-        <span className="block text-xl font-black leading-tight sm:text-2xl">{mode.childLabel}</span>
-        <span className="mt-1 hidden text-sm font-semibold text-muted-foreground sm:block">{mode.description}</span>
-      </span>
-    </Link>
+    <motion.div
+      animate={reduceMotion ? undefined : isRex ? { rotate: [0, -1, 1, 0] } : { y: [0, -3, 0] }}
+      aria-label={isRex ? `${name} the friendly T-Rex` : `${name} the caring Triceratops`}
+      className="relative h-full w-full"
+      transition={{ duration: isRex ? 4.8 : 5.6, ease: "easeInOut", repeat: Infinity }}
+    >
+      <img
+        alt=""
+        aria-hidden="true"
+        className="h-full w-full object-contain drop-shadow-[0_14px_22px_hsl(var(--foreground)/0.16)]"
+        decoding="async"
+        loading="eager"
+        src={image}
+      />
+      <div className={`absolute bottom-1 rounded-full bg-card/90 px-2 py-1 text-[0.62rem] font-black shadow-soft ${isRex ? "right-5" : "left-5"}`}>
+        {name}
+      </div>
+    </motion.div>
   );
 }
 
@@ -463,16 +467,17 @@ function HelpScreen() {
 }
 
 function ActiveMode({ mode }: { mode: RegulationMode }) {
-  const Icon = mode.icon;
+  const guide = mode.tool === "rhythm" || mode.id === "restless-body" ? "rex" : "trixie";
+  const guideName = guide === "rex" ? characterNames.rex : characterNames.trixie;
 
   return (
     <section className="calm-panel p-5 sm:p-6">
       <div className="mb-5 flex items-center gap-4">
-        <span className={`grid h-20 w-20 shrink-0 place-items-center rounded-lg ${mode.colorClass}`}>
-          <Icon className="h-10 w-10" strokeWidth={1.75} />
-        </span>
+        <div className="h-28 w-24 shrink-0">
+          <DinoBuddy kind={guide} />
+        </div>
         <div>
-          <p className="text-sm font-bold uppercase tracking-wide text-primary">try this with me</p>
+          <p className="text-sm font-bold uppercase tracking-wide text-primary">{guideName} can help</p>
           <h2 className="text-3xl font-black">{mode.title}</h2>
           <p className="mt-1 text-base font-semibold text-muted-foreground">{mode.prompt}</p>
         </div>
@@ -915,7 +920,7 @@ function GamesScreen() {
               <Gamepad2 className="h-7 w-7" strokeWidth={1.75} />
             </span>
             <div>
-              <p className="text-sm font-bold uppercase tracking-wide text-primary">calm jar</p>
+              <p className="text-sm font-bold uppercase tracking-wide text-primary">lava lamp crystals</p>
               <h2 className="text-3xl font-black">Tap. Watch. Settle.</h2>
             </div>
           </div>
@@ -970,7 +975,7 @@ function CalmJarActivity() {
   return (
     <div className="grid gap-5 md:grid-cols-[0.95fr_1.05fr] md:items-center">
       <div
-        aria-label="A calm jar with soft bubbles"
+        aria-label="A calm crystal space with soft settling shapes"
         className="relative mx-auto h-80 w-full max-w-sm overflow-hidden rounded-lg border border-secondary/40 bg-secondary/15 shadow-glow"
         role="img"
       >
@@ -1000,15 +1005,15 @@ function CalmJarActivity() {
       <div>
         <p className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">busy energy can slow down</p>
         <p className="mb-3 text-4xl font-black leading-tight" aria-live="polite">
-          {settled ? "Settling softly" : "Add one soft bubble"}
+          {settled ? "Settling softly" : "Add one soft crystal"}
         </p>
         <p className="mb-5 text-lg font-semibold leading-7 text-muted-foreground">
-          A child can tap once, watch movement slow, then choose another small action.
+          A child can tap once, watch movement slow, then choose another small action with Rex or Trixie.
         </p>
         <div className="flex flex-wrap gap-3">
           <button className="soft-button-primary" onClick={addBubble} type="button">
             <Cloud className="h-5 w-5" strokeWidth={1.75} />
-            Add bubble
+            Add crystal
           </button>
           <button className="soft-button-secondary" onClick={() => setSettled(true)} type="button">
             <Leaf className="h-5 w-5" strokeWidth={1.75} />
@@ -1064,9 +1069,11 @@ function StoriesScreen() {
               onClick={() => chooseStory(story.title)}
               type="button"
             >
-              <span className="mb-4 grid h-12 w-12 place-items-center rounded-lg bg-secondary/20 text-secondary">
-                <BookOpen className="h-6 w-6" strokeWidth={1.75} />
-              </span>
+              <img
+                alt=""
+                className="mb-4 aspect-[16/9] w-full rounded-lg object-cover"
+                src={story.image}
+              />
               <p className="mb-1 text-sm font-bold text-primary">{story.minutes}</p>
               <h2 className="text-2xl font-black">{story.title}</h2>
               <p className="mt-1 text-sm font-semibold text-muted-foreground">{story.theme}</p>
@@ -1075,6 +1082,11 @@ function StoriesScreen() {
         </div>
 
         <section className="calm-panel p-5 sm:p-6">
+          <img
+            alt={`${activeStory.title} story scene`}
+            className="mb-5 aspect-[16/9] w-full rounded-lg object-cover"
+            src={storyMeta?.image}
+          />
           <div className="mb-5 flex items-center gap-3">
             <span className="grid h-14 w-14 place-items-center rounded-lg bg-secondary/20 text-secondary">
               <BookOpen className="h-7 w-7" strokeWidth={1.75} />
@@ -1149,7 +1161,7 @@ function FocusScreen() {
           </div>
         </section>
         <section>
-          <h2 className="mb-3 text-2xl font-black">How does your brain feel?</h2>
+          <h2 className="mb-3 text-2xl font-black">How does your body feel?</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {feelings.map((feeling) => {
               const Icon = feeling.icon;

@@ -1,6 +1,5 @@
 import {
   Brain,
-  Cloud,
   CloudRain,
   Ear,
   Eye,
@@ -38,7 +37,7 @@ export const modes: RegulationMode[] = [
     description: "Find one quiet thing.",
     icon: Ear,
     tool: "grounding",
-    prompt: "Cover your ears if you need. We can go soft.",
+    prompt: "Trixie says you can cover your ears. We can make a quiet nest.",
     colorClass: "bg-secondary/20 text-secondary",
     steps: ["Feet down.", "Shoulders soft.", "Find one quiet thing.", "Squeeze hands five times."],
   },
@@ -50,7 +49,7 @@ export const modes: RegulationMode[] = [
     description: "Rest your eyes.",
     icon: Sun,
     tool: "quiet",
-    prompt: "Look down or close your eyes for a little rest.",
+    prompt: "Trixie can dim the cave lights while your eyes rest.",
     colorClass: "bg-accent/20 text-accent",
     steps: ["Look at something dull.", "Blink slowly.", "Make your face soft.", "Rest for one minute."],
   },
@@ -62,7 +61,7 @@ export const modes: RegulationMode[] = [
     description: "Choose one small thing.",
     icon: Eye,
     tool: "grounding",
-    prompt: "Too many things can feel big. Pick just one.",
+    prompt: "Too many things can feel big. Rex and Trixie will help you pick one.",
     colorClass: "bg-primary/20 text-primary",
     steps: ["Find one shape.", "Touch one thing.", "Hear one sound.", "Take one soft breath."],
   },
@@ -71,10 +70,10 @@ export const modes: RegulationMode[] = [
     title: "Big feelings",
     childLabel: "Big feelings",
     shortLabel: "feelings",
-    description: "Breathe with the bubble.",
+    description: "Breathe at Waterfall Cove.",
     icon: Heart,
     tool: "breathing",
-    prompt: "You are safe. Try this with me.",
+    prompt: "Trixie says your feelings are important. Try this with us.",
     colorClass: "bg-accent/20 text-accent",
     steps: ["Hand on heart.", "Smell the flower.", "Cool the soup.", "Say: I am safe."],
   },
@@ -86,7 +85,7 @@ export const modes: RegulationMode[] = [
     description: "Tap a slow beat.",
     icon: Move,
     tool: "rhythm",
-    prompt: "Your body can move slowly with the beat.",
+    prompt: "Rex has big energy too. Your body can move slowly with the beat.",
     colorClass: "bg-secondary/20 text-secondary",
     steps: ["Tap knees.", "Slow taps.", "Loose jaw.", "Pause and feel."],
   },
@@ -98,7 +97,7 @@ export const modes: RegulationMode[] = [
     description: "Do one tiny step.",
     icon: Brain,
     tool: "grounding",
-    prompt: "No rush. One small thing is enough.",
+    prompt: "Rex and Trixie will stay with one tiny step.",
     colorClass: "bg-primary/20 text-primary",
     steps: ["Look around.", "Name one color.", "Take one breath.", "Pick the next tiny thing."],
   },
@@ -110,7 +109,7 @@ export const modes: RegulationMode[] = [
     description: "Settle for bedtime.",
     icon: Moon,
     tool: "quiet",
-    prompt: "Slow and soft. Your body can rest.",
+    prompt: "Moonlight Lake is slow and soft. Your body can rest.",
     colorClass: "bg-muted text-muted-foreground",
     steps: ["Hands heavy.", "Eyes soft.", "Listen low.", "Let thoughts float by."],
   },
@@ -118,57 +117,59 @@ export const modes: RegulationMode[] = [
 
 export const toolCards = [
   {
-    title: "Breathe with me",
-    summary: "Bubble grows. Bubble rests.",
+    title: "Waterfall breath",
+    summary: "Trixie watches the water slow.",
     icon: Wind,
   },
   {
-    title: "Tap tap slow",
-    summary: "A soft beat for busy bodies.",
+    title: "Rex slow stomp",
+    summary: "Big energy gets steady.",
     icon: Waves,
   },
   {
-    title: "Soft sounds",
-    summary: "Rain, waves, leaves, hum.",
+    title: "Quiet nest sounds",
+    summary: "Rain, leaves, water, hum.",
     icon: CloudRain,
   },
   {
-    title: "Relax with me",
-    summary: "A tiny body map.",
+    title: "Dino body check",
+    summary: "Feet, hands, face, breath.",
     icon: Hand,
   },
 ];
 
 export const feelings = [
   { label: "happy", color: "bg-primary/20", icon: Hand },
-  { label: "calm", color: "bg-secondary/20", icon: Cloud },
-  { label: "excited", color: "bg-accent/20", icon: Sun },
-  { label: "busy", color: "bg-primary/20", icon: Brain },
-  { label: "frustrated", color: "bg-accent/20", icon: Heart },
-  { label: "angry", color: "bg-accent/20", icon: Move },
   { label: "sad", color: "bg-secondary/20", icon: CloudRain },
-  { label: "tired", color: "bg-muted", icon: Moon },
+  { label: "angry", color: "bg-accent/20", icon: Move },
   { label: "worried", color: "bg-primary/20", icon: Ear },
+  { label: "wiggly", color: "bg-accent/20", icon: Sun },
+  { label: "tired", color: "bg-muted", icon: Moon },
+  { label: "not sure", color: "bg-secondary/20", icon: Brain },
+  { label: "need help", color: "bg-primary/20", icon: Heart },
 ];
 
 export const stories = [
   {
-    title: "Little Light",
+    title: "Trixie and the Loud Cave",
+    image: "/story-scenes/trixie-loud-cave.png",
     minutes: "3 min",
-    theme: "For busy rooms.",
-    body: "Little Light got smaller and softer. The room felt softer too. Slow glow. Slow breath. Safe and warm.",
+    theme: "For noise and busy spaces.",
+    body: "Trixie found a quiet corner in the cave. Rex waited nearby and used a soft voice.",
   },
   {
-    title: "Pocket Pebble",
+    title: "Rex Waits His Turn",
+    image: "/story-scenes/rex-waits-turn.png",
     minutes: "3 min",
-    theme: "For grounding.",
-    body: "A smooth pebble sat in a pocket. It did not hurry. It just stayed still and helped one hand feel steady.",
+    theme: "For frustration and waiting.",
+    body: "Rex wanted to stomp first. He squeezed his paws, breathed once, and tried again.",
   },
   {
-    title: "Cloud Train",
+    title: "Moonlight Lake",
+    image: "/story-scenes/moonlight-lake.png",
     minutes: "4 min",
-    theme: "For rest.",
-    body: "The cloud train moved slowly. One thought climbed on. Then another. The sky stayed wide and quiet.",
+    theme: "For bedtime and rest.",
+    body: "Rex and Trixie watched moon ripples move across the lake. The valley became soft and quiet.",
   },
 ];
 
@@ -198,20 +199,20 @@ export const calmGarden = [
 
 export const calmGames = [
   {
-    title: "Calm jar",
-    summary: "Tap soft bubbles and watch them settle.",
+    title: "Lava lamp crystals",
+    summary: "Tap soft crystals and watch them settle.",
     need: "Good for busy energy.",
     icon: Gamepad2,
   },
   {
     title: "Garden breaths",
-    summary: "Grow one quiet leaf after each slow breath.",
+    summary: "Grow one quiet fern after each slow breath.",
     need: "Good for big feelings.",
     icon: Leaf,
   },
   {
-    title: "Shape spaces",
-    summary: "Put one shape in a calm home.",
+    title: "Dino egg spaces",
+    summary: "Put one egg in a calm nest.",
     need: "Good for too much visual noise.",
     icon: Hand,
   },
@@ -219,52 +220,52 @@ export const calmGames = [
 
 export const storyScenes = [
   {
-    title: "Little Light",
+    title: "Trixie and the Loud Cave",
     scenes: [
       {
-        text: "Little Light was in a busy room. It felt too bright and too full.",
-        choices: ["Make the light softer", "Look at one calm colour"],
+        text: "Trixie stepped into a cave that echoed too much. Her body wanted a quiet moment.",
+        choices: ["Find a quiet nest", "Ask Rex to use a soft voice"],
       },
       {
-        text: "Little Light got smaller and warmer. The room did not feel so big now.",
-        choices: ["Take a slow breath", "Ask for a quiet corner"],
+        text: "Rex listened. He stomped more softly and helped Trixie find one calm crystal.",
+        choices: ["Take a slow breath", "Look at the crystal"],
       },
       {
-        text: "The soft glow stayed nearby. Little Light could rest and still be safe.",
+        text: "The cave still had sounds, but Trixie had space. She felt safe enough to stay or leave.",
         choices: ["Read again", "Choose another story"],
       },
     ],
   },
   {
-    title: "Pocket Pebble",
+    title: "Rex Waits His Turn",
     scenes: [
       {
-        text: "A smooth pebble sat in a pocket. It did not rush or wiggle.",
-        choices: ["Hold it gently", "Feel your feet"],
+        text: "Rex wanted the first turn at Stomping Meadow. His tail felt speedy.",
+        choices: ["Squeeze paws", "Stomp five slow steps"],
       },
       {
-        text: "One hand squeezed softly. The pebble felt steady and cool.",
-        choices: ["Name one thing you feel", "Let your shoulders drop"],
+        text: "Trixie said, \"Your body is telling us something.\" Rex breathed before he chose.",
+        choices: ["Ask for help", "Try another way"],
       },
       {
-        text: "The pebble stayed calm. The child had a steady thing to remember.",
+        text: "Rex still had big energy, but it was safer now. He could try again.",
         choices: ["Read again", "Choose another story"],
       },
     ],
   },
   {
-    title: "Cloud Train",
+    title: "Moonlight Lake",
     scenes: [
       {
-        text: "The cloud train moved slowly across a wide quiet sky.",
-        choices: ["Put one thought on the train", "Watch it move away"],
+        text: "Moonlight Lake was still. Rex and Trixie sat beside the warm stones.",
+        choices: ["Listen for water", "Rest your hands"],
       },
       {
-        text: "Another thought climbed on. The sky still had lots of space.",
+        text: "One busy thought floated by like a leaf. It did not need to be pushed away.",
         choices: ["Breathe in", "Breathe out"],
       },
       {
-        text: "The train kept going. The sky stayed open, soft, and safe.",
+        text: "The lake stayed gentle. The dinosaurs knew they could rest.",
         choices: ["Read again", "Choose another story"],
       },
     ],
